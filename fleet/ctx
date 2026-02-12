@@ -1,0 +1,76 @@
+#!/bin/bash
+# Enhanced context monitoring tool
+# Usage: ctx [agent_name]
+
+set -euo pipefail
+
+AGENT_NAME="${1:-mahea}"
+SESSION_DIR="$HOME/.openclaw/agents/main/sessions"
+BUDGET_FILE="$HOME/.openclaw/workspace/.context_budgets.json"
+
+# Estimate tokens from session JSONL
+estimate_tokens() {
+    local session_file
+    session_file=$(ls -t "$SESSION_DIR"/*.jsonl 2>/dev/null | head -1)
+    
+    if [ -z "$session_file" ]; then
+        echo "0"
+        return
+    fi
+    
+    # Rough estimation: 1 token ≈ 4 characters for English text
+    local char_count
+    char_count=$(wc -c < "$session_file" 2>/dev/null || echo "0")
+    echo $(( char_count / 4 ))
+}
+
+# Get agent-specific budget
+get_budget() {
+    local agent="$1"
+    if [ -f "$BUDGET_FILE" ]; then
+        python3 -c "
+import json, sys
+try:
+    budgets = json.load(open('$BUDGET_FILE'))
+    agent = '$agent'.lower()
+    print(budgets.get(agent, {}).get('soft_limit', 155000))
+except:
+    print('155000')
+" 2>/dev/null || echo "155000"
+    else
+        echo "155000"
+    fi
+}
+
+# Status report
+current_tokens=$(estimate_tokens)
+budget=$(get_budget "$AGENT_NAME")
+pct=$(( current_tokens * 100 / budget ))
+
+# Determine severity
+if [ "$pct" -ge 95 ]; then
+    severity="CRITICAL"
+    action="COMPACT_NOW"
+elif [ "$pct" -ge 85 ]; then
+    severity="WARNING"
+    action="COMPACT_SOON"
+elif [ "$pct" -ge 70 ]; then
+    severity="CAUTION"
+    action="MONITOR"
+else
+    severity="OK"
+    action="NONE"
+fi
+
+cat << EOF
+{
+  "agent": "$AGENT_NAME",
+  "tokens_estimated": $current_tokens,
+  "budget": $budget,
+  "usage_pct": $pct,
+  "severity": "$severity",
+  "action": "$action",
+  "hard_limit": 200000,
+  "headroom": $(( budget - current_tokens ))
+}
+EOF

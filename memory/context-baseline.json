@@ -1,0 +1,7 @@
+{
+  "baselinePhase": "active",
+  "startedAt": "2026-02-11T19:56:00Z",
+  "startTokens": 18451,
+  "samples": [],
+  "notes": "Establishing baseline context fill rate with 15-minute checks. Will collect 3-4 samples then calculate tokens/hour velocity and adjust heartbeat interval accordingly."
+}

@@ -1,0 +1,30 @@
+{
+  "sabine": {
+    "soft_limit": 125000,
+    "compact_at": 120000,
+    "emergency_at": 180000,
+    "role": "first_responder",
+    "priority": 1
+  },
+  "wim": {
+    "soft_limit": 140000,
+    "compact_at": 135000,
+    "emergency_at": 185000,
+    "role": "secondary",
+    "priority": 2
+  },
+  "mahea": {
+    "soft_limit": 155000,
+    "compact_at": 150000,
+    "emergency_at": 190000,
+    "role": "tertiary",
+    "priority": 3
+  },
+  "ming": {
+    "soft_limit": 170000,
+    "compact_at": 165000,
+    "emergency_at": 195000,
+    "role": "anchor",
+    "priority": 4
+  }
+}

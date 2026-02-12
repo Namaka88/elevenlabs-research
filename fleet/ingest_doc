@@ -1,0 +1,69 @@
+#!/bin/bash
+# Document ingestion tool - Store large documents and generate reference cards
+# Usage: ingest_doc <filename_or_stdin> [title]
+
+set -euo pipefail
+
+DOC_DIR="$HOME/.openclaw/workspace/docs"
+INDEX_FILE="$DOC_DIR/index.md"
+DATE=$(date '+%Y-%m-%d')
+TIMESTAMP=$(date '+%Y-%m-%d %H:%M')
+
+mkdir -p "$DOC_DIR"
+
+# Read input
+if [ -n "${1:-}" ] && [ -f "$1" ]; then
+    CONTENT=$(cat "$1")
+    TITLE="${2:-$(basename "$1" | sed 's/\.[^.]*$//')}"
+else
+    CONTENT=$(cat)
+    TITLE="${1:-untitled_document}"
+fi
+
+# Estimate tokens
+CHAR_COUNT=${#CONTENT}
+TOKEN_EST=$(( CHAR_COUNT / 4 ))
+
+# Generate safe filename
+SAFE_TITLE=$(echo "$TITLE" | tr '[:upper:]' '[:lower:]' | tr ' ' '_' | tr -cd 'a-z0-9_-')
+DOC_FILE="$DOC_DIR/${DATE}_${SAFE_TITLE}.md"
+
+# Save document
+cat > "$DOC_FILE" << EOF
+---
+title: $TITLE
+ingested: $TIMESTAMP
+tokens_est: $TOKEN_EST
+chars: $CHAR_COUNT
+---
+
+$CONTENT
+EOF
+
+# Update index
+cat >> "$INDEX_FILE" << EOF
+
+### $TITLE
+- File: \`$(basename "$DOC_FILE")\`
+- Date: $TIMESTAMP
+- Size: ~${TOKEN_EST} tokens (${CHAR_COUNT} chars)
+- Summary: $(echo "$CONTENT" | head -1 | cut -c1-200)...
+EOF
+
+# Generate reference card
+cat << CARD
+
+📄 Document ingested: "$TITLE"
+- Stored: \`$(basename "$DOC_FILE")\`
+- Size: ~${TOKEN_EST} tokens
+- To search: \`memory_search "$SAFE_TITLE"\`
+- To read: \`read $DOC_FILE\`
+CARD
+
+# Git commit
+cd "$HOME/.openclaw/workspace"
+git add -A
+git commit -m "doc: ingested $TITLE (${TOKEN_EST} tokens)" 2>/dev/null || true
+
+echo ""
+echo "Document stored: $DOC_FILE"

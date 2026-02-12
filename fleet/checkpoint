@@ -1,0 +1,48 @@
+#!/bin/bash
+# Checkpoint script - Save agent state before compacting
+# Usage: checkpoint <agent_name> <summary_text>
+
+AGENT_NAME="${1:?Agent name required}"
+SUMMARY="${2:?Summary text required}"
+TIMESTAMP=$(date '+%Y-%m-%d %H:%M')
+CHECKPOINT_DIR="$HOME/.openclaw/workspace/sessions"
+MEMORY_FILE="$HOME/.openclaw/workspace/memory/$(date +%Y-%m-%d).md"
+
+mkdir -p "$CHECKPOINT_DIR"
+
+# Write agent checkpoint
+CHECKPOINT_FILE="$CHECKPOINT_DIR/${AGENT_NAME}_checkpoint.md"
+cat > "$CHECKPOINT_FILE" << EOF
+# ${AGENT_NAME} Checkpoint — ${TIMESTAMP}
+
+## Context at Compaction
+${SUMMARY}
+
+## Active Tasks
+<!-- Agent fills this in before compacting -->
+
+## Key Decisions Made
+<!-- What was decided in the conversation -->
+
+## Open Questions
+<!-- What still needs to be resolved -->
+
+## Documents Referenced
+<!-- Links to docs that were discussed -->
+EOF
+
+# Append to daily memory
+cat >> "$MEMORY_FILE" << EOF
+
+---
+### ${TIMESTAMP} — ${AGENT_NAME} Compaction Checkpoint
+${SUMMARY}
+EOF
+
+# Git commit
+cd "$HOME/.openclaw/workspace"
+git add -A
+git commit -m "checkpoint: ${AGENT_NAME} context compaction at ${TIMESTAMP}" 2>/dev/null || true
+
+echo "Checkpoint saved: $CHECKPOINT_FILE"
+echo "Daily memory updated: $MEMORY_FILE"

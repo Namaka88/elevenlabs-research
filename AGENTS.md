@@ -54,17 +54,22 @@ Fixed intervals are blind to activity. Instead, measure actual fill rate and adj
 3. Track samples in `memory/context-baseline.json`
 4. Calculate velocity and set sustainable interval
 
-**Dynamic Scheduling:**
-- **Context < 50%**: Heartbeat every 4-6 hours (low activity)
-- **Context 50-70%**: Heartbeat every 2-3 hours (moderate)
-- **Context 70-75%**: Heartbeat every 30-60 minutes (watch closely)
-- **Context ≥ 75%**: Trigger memory flush immediately
+**Dynamic Scheduling (Ollama-powered, zero-cost monitoring):**
+- **Context 0-50%**: Check every 10 minutes
+- **Context 50-60%**: Check every 5 minutes
+- **Context 60-70%**: Check every 2 minutes
+- **Context 70-73%**: Check every 30 seconds
+- **Context ≥73%**: Check every 10 seconds (warning zone)
+- **Context ≥75%**: **FULL STOP** - mandatory checkpoint + compact immediately
 
-**Flush Protocol (at 75%):**
-1. Save significant context to `memory/YYYY-MM-DD.md`
-2. Push to shared repo if needed
-3. Run `/compact` to clear context
-4. Resume baseline sampling to re-establish fill rate
+**Checkpoint + Compact Protocol (triggered at 75%):**
+1. Lock agent from processing new messages
+2. Save significant context to `memory/YYYY-MM-DD.md`
+3. Run `fleet/checkpoint <agent_name> "<summary>"`
+4. Git commit checkpoint files
+5. Run `/compact` to clear context
+6. Verify context drops below 50%
+7. Resume operation with fresh context
 
 **Re-sample when:**
 - Activity level changes dramatically (quiet → intensive project)
@@ -100,18 +105,21 @@ Use `session_status` tool to get accurate token count, or run `fleet/ctx <agent_
 ### 📊 Response to Context Status
 
 - **OK (0-70%)**: Normal operation, no action needed
-- **CAUTION (70-85%)**: 
-  - Mention status in next response if relevant
-  - Begin summarizing older conversation sections
+- **CAUTION (70-73%)**: 
+  - Monitoring accelerates to every 30 seconds
   - Prefer concise responses
-- **WARNING (85-95%)**:
-  - Announce to group: "My context is getting full, I'll compact soon."
-  - Begin checkpoint process (see below)
   - Avoid ingesting large new documents
-- **CRITICAL (95%+)**:
-  - Immediately run checkpoint procedure
+- **WARNING (73-75%)**:
+  - Monitoring every 10 seconds
+  - Announce to group: "At 73%, approaching safety limit"
+  - Begin preparing for checkpoint
+- **HARD STOP (≥75%)**:
+  - **Immediately stop accepting new messages**
+  - Announce: "Hit 75% safety limit. Compacting now."
+  - Run checkpoint procedure
   - Run `/compact` in the chat
-  - Announce: "Compacting now, back in a moment."
+  - Verify context drops below 50%
+  - Resume operation
 
 ### 🤝 Coordination Rules
 

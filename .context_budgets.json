@@ -1,4 +1,5 @@
 {
+  "_comment": "Machine assignments: Sabine=M1 Ultra Studio 128GB, Wim=M4 Max MacBook 128GB, Mahea=M1 Max MacBook 64GB, Ming=M3 Ultra Studio 512GB",
   "sabine": {
     "soft_limit": 125000,
     "compact_at": 120000,
